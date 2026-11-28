@@ -1,0 +1,77 @@
+<header class="page-head">
+  <div class="grow">
+    <h1 class="page-title">Dashboard</h1>
+    <p class="muted">Events happening right now, and how many people registered for each event.</p>
+  </div>
+</header>
+
+@if (error()) { <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ error() }}</div></div> }
+
+@if (stats(); as s) {
+  <section class="tiles" aria-label="Totals">
+    <div class="card tile"><div class="value">{{ s.summary.events }}</div><div class="muted">Events</div></div>
+    <div class="card tile"><div class="value">{{ s.summary.registrations }}</div><div class="muted">Registrations</div></div>
+    <div class="card tile"><div class="value">{{ s.summary.capacity }}</div><div class="muted">Total spots</div></div>
+    <div class="card tile"><div class="value">{{ pct(s.summary.fillRate) }}</div><div class="muted">Filled</div></div>
+  </section>
+}
+
+<h2>Happening now</h2>
+@if (running(); as list) {
+  @if (list.length === 0) {
+    <p class="muted">Nothing is running at the moment.</p>
+  } @else {
+    <div class="grid">@for (e of list; track e.id) { <app-event-card [event]="e" /> }</div>
+  }
+} @else {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading running events" />
+}
+
+<h2>Registrations per event</h2>
+<div class="controls">
+  <mat-button-toggle-group [value]="scope()" (change)="setScope($event.value)" aria-label="Which events">
+    <mat-button-toggle value="upcoming">Upcoming</mat-button-toggle>
+    <mat-button-toggle value="running">Running</mat-button-toggle>
+    <mat-button-toggle value="past">Past</mat-button-toggle>
+    <mat-button-toggle value="all">All</mat-button-toggle>
+  </mat-button-toggle-group>
+  @if (auth.isOrganizer()) {
+    <mat-button-toggle-group [value]="owner()" (change)="setOwner($event.value)" aria-label="Whose events">
+      <mat-button-toggle value="mine">My events</mat-button-toggle>
+      <mat-button-toggle value="all">Everyone's</mat-button-toggle>
+    </mat-button-toggle-group>
+  }
+</div>
+
+@if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Loading statistics" /> }
+@if (stats(); as s) {
+  @if (s.page.items.length === 0) {
+    <p class="muted">No events in this view.</p>
+  } @else {
+    <div class="table-wrap card" style="padding: 0">
+      <table class="data">
+        <thead>
+          <tr><th scope="col">Event</th><th scope="col">Starts</th><th scope="col">Location</th><th scope="col">Organizer</th><th scope="col" class="num">Registered</th><th scope="col">Filled</th></tr>
+        </thead>
+        <tbody>
+          @for (r of s.page.items; track r.id) {
+            <tr>
+              <td><a [routerLink]="['/events', r.id]">{{ r.title }}</a></td>
+              <td>{{ fmt(r.startsAt) }}</td>
+              <td>{{ r.location }}</td>
+              <td>{{ r.owner.username }}</td>
+              <td class="num">{{ r.registrationCount }} / {{ r.capacity }}</td>
+              <td>
+                <div class="fill">
+                  <div class="meter" [class.full]="r.fillRate >= 1" aria-hidden="true"><span [style.width.%]="r.fillRate * 100"></span></div>
+                  <span class="small">{{ pct(r.fillRate) }}</span>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <mat-paginator [length]="s.page.total" [pageIndex]="s.page.page - 1" [pageSize]="s.page.pageSize" [pageSizeOptions]="[20, 50, 100]" (page)="onPage($event)" aria-label="Choose page" />
+  }
+}

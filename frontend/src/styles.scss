@@ -1,0 +1,343 @@
+@use '@angular/material' as mat;
+@use 'material-symbols/outlined.css';
+
+// Base Material 3 theme. ThemeService overrides the --mat-sys-* colour and shape variables at runtime with the
+// tokens of the theme the user picked, so these values only matter until the API answers.
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$violet-palette,
+        theme-type: light,
+      ),
+      typography: (
+        plain-family: var(--app-font, system-ui, sans-serif),
+        brand-family: var(--app-font, system-ui, sans-serif),
+      ),
+      density: 0,
+    )
+  );
+
+  // One shape language: fields and buttons share the theme's corner radius (the "corner roundness" setting),
+  // so they always match, whatever theme is active.
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--mat-sys-corner-medium),
+      outlined-outline-color: var(--mat-sys-outline-variant),
+      outlined-hover-outline-color: var(--mat-sys-on-surface-variant),
+      outlined-focus-outline-width: 2px,
+      container-height: 52px,
+      container-vertical-padding: 14px,
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--mat-sys-corner-medium),
+      outlined-container-shape: var(--mat-sys-corner-medium),
+      tonal-container-shape: var(--mat-sys-corner-medium),
+      text-container-shape: var(--mat-sys-corner-medium),
+      protected-container-shape: var(--mat-sys-corner-medium),
+      filled-container-height: 44px,
+      outlined-container-height: 44px,
+      tonal-container-height: 44px,
+      filled-horizontal-padding: 20px,
+      outlined-horizontal-padding: 20px,
+      tonal-horizontal-padding: 20px,
+    )
+  );
+  @include mat.button-toggle-overrides((shape: var(--mat-sys-corner-medium), height: 44px));
+}
+
+// Outlined fields sit on a slightly raised surface so they read as inputs, not just lines.
+.mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+  background: var(--mat-sys-surface-container-lowest);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+// Browser autofill otherwise paints its own (yellow or blue) background over the theme.
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--mat-sys-on-surface);
+  -webkit-box-shadow: 0 0 0 1000px var(--mat-sys-surface-container-lowest) inset;
+  caret-color: var(--mat-sys-on-surface);
+  transition: background-color 9999s;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  font-family: var(--app-font, system-ui, sans-serif);
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+h1.page-title {
+  font: var(--mat-sys-headline-medium);
+  margin: 0 0 4px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 24px;
+  .grow {
+    flex: 1;
+    min-width: 240px;
+  }
+  p {
+    margin: 0;
+  }
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.small {
+  font: var(--mat-sys-body-small);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.card {
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-large);
+  padding: 20px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 16px;
+}
+
+.full {
+  width: 100%;
+}
+
+.form-error {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  margin-bottom: 16px;
+}
+
+.form-ok {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+  margin-bottom: 16px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--mat-sys-on-surface-variant);
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-medium);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+  &.primary {
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+  &.warn {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+  &.ok {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+}
+
+button.danger,
+a.danger {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+}
+
+// Shared pieces of the sign-in style pages (laid out by <app-auth-shell>).
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  .primary-action {
+    height: 48px;
+    margin-top: 8px;
+    font: var(--mat-sys-title-small);
+  }
+  .secondary-action {
+    height: 48px;
+  }
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--mat-sys-outline-variant);
+  }
+}
+
+.auth-footer {
+  margin: 28px 0 0;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+  a {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+}
+
+.auth-layout {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, var(--mat-sys-primary-container), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, var(--mat-sys-tertiary-container), transparent 60%),
+    var(--mat-sys-surface);
+  .auth-card {
+    width: min(460px, 100%);
+    background: var(--mat-sys-surface-container-lowest);
+    border-radius: var(--mat-sys-corner-extra-large);
+    padding: 32px 28px;
+    box-shadow: var(--mat-sys-level2);
+  }
+  .auth-card.wide {
+    width: min(720px, 100%);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--mat-sys-primary);
+    font: var(--mat-sys-title-large);
+    margin-bottom: 8px;
+  }
+  h1 {
+    font: var(--mat-sys-headline-small);
+    margin: 8px 0 4px;
+  }
+}
+
+.toast-error {
+  --mat-snack-bar-container-color: var(--mat-sys-error-container);
+  --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container);
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  th,
+  td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+    vertical-align: middle;
+  }
+  th {
+    font: var(--mat-sys-title-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.meter {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--mat-sys-surface-container-highest);
+  overflow: hidden;
+  min-width: 80px;
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--mat-sys-primary);
+  }
+  &.full > span {
+    background: var(--mat-sys-error);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

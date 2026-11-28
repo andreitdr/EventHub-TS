@@ -1,0 +1,14 @@
+{
+  "name": "eventhub-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "otplib": "^13.6.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,83 @@
+<header class="page-head">
+  <div class="grow">
+    <h1 class="page-title">{{ heading().title }}</h1>
+    <p class="muted">{{ heading().text }}</p>
+  </div>
+  @if (scope() === 'upcoming') {
+    <a matButton routerLink="/events/past"><mat-icon>history</mat-icon>Past events</a>
+  } @else if (scope() === 'past') {
+    <a matButton routerLink="/events"><mat-icon>event_upcoming</mat-icon>Upcoming events</a>
+  }
+  @if (auth.isOrganizer()) {
+    <a matButton="filled" routerLink="/organizer/events/new"><mat-icon>add</mat-icon>New event</a>
+  }
+</header>
+
+<section class="filters" aria-label="Search and sort">
+  <mat-form-field class="search" subscriptSizing="dynamic">
+    <mat-label>Search</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="searchText()" (ngModelChange)="onSearch($event)" placeholder="Title, description or location" />
+    @if (searchText()) {
+      <button matIconButton matSuffix aria-label="Clear search" (click)="onSearch('')"><mat-icon>close</mat-icon></button>
+    }
+  </mat-form-field>
+
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Category</mat-label>
+    <mat-select [value]="categoryId()" (selectionChange)="set({ categoryId: $event.value || null })">
+      <mat-option value="">All categories</mat-option>
+      @for (c of categories(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Sort by</mat-label>
+    <mat-select [value]="sort()" (selectionChange)="set({ sort: $event.value })">
+      @for (s of options()?.sorts ?? []; track s.value) { <mat-option [value]="s.value">{{ s.label }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-button-toggle-group [value]="order()" (change)="set({ order: $event.value })" aria-label="Sort order" hideSingleSelectionIndicator>
+    <mat-button-toggle value="asc" aria-label="Ascending"><mat-icon>arrow_upward</mat-icon></mat-button-toggle>
+    <mat-button-toggle value="desc" aria-label="Descending"><mat-icon>arrow_downward</mat-icon></mat-button-toggle>
+  </mat-button-toggle-group>
+</section>
+
+@if (tag()) {
+  <p class="active-tag">Tag <span class="chip primary">#{{ tag() }}</span> <button matButton (click)="set({ tag: null })">Remove</button></p>
+}
+
+@if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Loading events" /> }
+
+@if (error()) {
+  <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ error() }}</div></div>
+} @else if (result(); as r) {
+  @if (r.items.length === 0 && !loading()) {
+    <div class="empty-state">
+      <mat-icon aria-hidden="true">event_busy</mat-icon>
+      @if (filtered()) {
+        <p>No events match your search.</p>
+        <button matButton="outlined" (click)="clear()">Clear filters</button>
+      } @else if (scope() === 'registered') {
+        <p>You haven't registered for any events yet.</p>
+        <a matButton="filled" routerLink="/events">Browse upcoming events</a>
+      } @else {
+        <p>There are no events here yet.</p>
+      }
+    </div>
+  } @else {
+    <p class="muted small" aria-live="polite">{{ r.total }} event{{ r.total === 1 ? '' : 's' }}</p>
+    <div class="grid">
+      @for (e of r.items; track e.id) { <app-event-card [event]="e" /> }
+    </div>
+    <mat-paginator
+      [length]="r.total"
+      [pageIndex]="r.page - 1"
+      [pageSize]="r.pageSize"
+      [pageSizeOptions]="options()?.pageSizes ?? [12]"
+      (page)="onPage($event)"
+      aria-label="Choose page"
+    />
+  }
+}

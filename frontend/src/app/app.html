@@ -1,0 +1,85 @@
+<a class="skip-link" href="#main">Skip to content</a>
+
+@if (bare()) {
+  <main id="main" class="bare"><router-outlet /></main>
+} @else {
+  <mat-toolbar class="topbar">
+    @if (isHandset()) {
+      <button matIconButton aria-label="Open navigation" (click)="navOpen.set(true)"><mat-icon>menu</mat-icon></button>
+    }
+    <a routerLink="/events" class="brand" aria-label="EventHub home">
+      <mat-icon aria-hidden="true">celebration</mat-icon><span>EventHub</span>
+    </a>
+
+    @if (!isHandset()) {
+      <nav class="nav" aria-label="Main">
+        @for (link of links(); track link.path) {
+          <a matButton [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!link.exact }">
+            <mat-icon>{{ link.icon }}</mat-icon>{{ link.label }}
+          </a>
+        }
+      </nav>
+    }
+    <span class="spacer"></span>
+
+    <button matIconButton [matMenuTriggerFor]="themeMenu" aria-label="Choose a theme" matTooltip="Theme">
+      <mat-icon>palette</mat-icon>
+    </button>
+    <mat-menu #themeMenu="matMenu">
+      <button mat-menu-item (click)="theme.choose(null)">
+        <mat-icon>{{ theme.selectedId() === null ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>Follow my device
+      </button>
+      @for (t of theme.themes(); track t.id) {
+        <button mat-menu-item (click)="theme.choose(t.id)">
+          <mat-icon>{{ theme.selectedId() === t.id ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>{{ t.name }}
+        </button>
+      }
+    </mat-menu>
+
+    <button
+      matIconButton
+      aria-label="Notifications"
+      matTooltip="Notifications"
+      [attr.aria-expanded]="panelOpen()"
+      (click)="panelOpen.set(!panelOpen())"
+    >
+      <mat-icon [matBadge]="notifications.unread() || null" matBadgeSize="small" [matBadgeHidden]="!notifications.unread()" aria-hidden="false">
+        notifications
+      </mat-icon>
+    </button>
+
+    <button matButton [matMenuTriggerFor]="userMenu" class="user-button" aria-label="Account menu">
+      <mat-icon>account_circle</mat-icon>
+      @if (!isHandset()) { <span>{{ auth.user()?.username }}</span> }
+    </button>
+    <mat-menu #userMenu="matMenu">
+      <div class="menu-header">
+        <strong>{{ auth.user()?.username }}</strong>
+        <span class="muted">{{ roleLabel() }}</span>
+      </div>
+      <mat-divider />
+      <a mat-menu-item routerLink="/account"><mat-icon>manage_accounts</mat-icon>My account</a>
+      <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon>Sign out</button>
+    </mat-menu>
+  </mat-toolbar>
+
+  <mat-sidenav-container class="container">
+    <mat-sidenav mode="over" [opened]="navOpen()" (closedStart)="navOpen.set(false)" class="nav-drawer">
+      <mat-nav-list aria-label="Main">
+        @for (link of links(); track link.path) {
+          <a mat-list-item [routerLink]="link.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive">
+            <mat-icon matListItemIcon>{{ link.icon }}</mat-icon><span matListItemTitle>{{ link.label }}</span>
+          </a>
+        }
+      </mat-nav-list>
+    </mat-sidenav>
+
+    <mat-sidenav position="end" mode="over" [opened]="panelOpen()" (closedStart)="panelOpen.set(false)" class="notifications-drawer">
+      <app-notifications-panel (closed)="panelOpen.set(false)" />
+    </mat-sidenav>
+
+    <mat-sidenav-content>
+      <main id="main" class="content"><router-outlet /></main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
+}

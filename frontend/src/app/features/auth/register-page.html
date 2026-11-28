@@ -1,0 +1,63 @@
+@if (pending()) {
+  <app-auth-shell heading="Request sent" subtitle="An organizer or administrator will review it.">
+    <div class="form-ok" role="status">
+      <mat-icon>hourglass_top</mat-icon>
+      <div>Your organizer account was created and is waiting for approval. You can sign in once it is approved.</div>
+    </div>
+    <a matButton="filled" class="primary-action full" style="height: 48px" routerLink="/login">Back to sign in</a>
+  </app-auth-shell>
+} @else {
+  <app-auth-shell heading="Create your account" subtitle="Join events in seconds, or ask to organize your own.">
+    @if (formError()) {
+      <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ formError() }}</div></div>
+    }
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <span class="type-label" id="type-label">I want to</span>
+      <mat-button-toggle-group class="type" formControlName="accountType" aria-labelledby="type-label" hideSingleSelectionIndicator>
+        <mat-button-toggle value="PARTICIPANT"><mat-icon>confirmation_number</mat-icon> Join events</mat-button-toggle>
+        <mat-button-toggle value="ORGANIZER"><mat-icon>edit_calendar</mat-icon> Organize events</mat-button-toggle>
+      </mat-button-toggle-group>
+      <p class="type-hint small muted">
+        @if (form.controls.accountType.value === 'ORGANIZER') {
+          Organizer accounts are approved by an existing organizer or administrator before you can sign in.
+        } @else {
+          You can start registering for events right away.
+        }
+      </p>
+
+      <mat-form-field>
+        <mat-label>Username</mat-label>
+        <mat-icon matPrefix>person</mat-icon>
+        <input matInput formControlName="username" autocomplete="username" required [errorStateMatcher]="whileTyping" />
+        @if (form.controls.username.pending) {
+          <mat-spinner matSuffix diameter="18" aria-label="Checking availability" style="margin-right: 12px" />
+        } @else if (form.controls.username.valid && form.controls.username.value) {
+          <mat-icon matSuffix aria-label="Available" style="color: #2e7d32">check_circle</mat-icon>
+        }
+        <mat-hint>{{ hint }}</mat-hint>
+        <mat-error><app-field-errors [control]="form.controls.username" label="Username" /></mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Password</mat-label>
+        <mat-icon matPrefix>lock</mat-icon>
+        <input matInput type="password" formControlName="password" autocomplete="new-password" required />
+        <mat-hint>At least 10 characters, not containing your username.</mat-hint>
+        <mat-error><app-field-errors [control]="form.controls.password" label="Password" /></mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Repeat password</mat-label>
+        <mat-icon matPrefix>lock_reset</mat-icon>
+        <input matInput type="password" formControlName="confirm" autocomplete="new-password" required />
+        <mat-error><app-field-errors [control]="form.controls.confirm" label="Repeat password" /></mat-error>
+      </mat-form-field>
+
+      @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
+      <button matButton="filled" type="submit" class="primary-action" [disabled]="busy()">
+        {{ form.controls.accountType.value === 'ORGANIZER' ? 'Request organizer account' : 'Create account' }}
+      </button>
+    </form>
+    <p class="auth-footer">Already have an account? <a routerLink="/login">Sign in</a></p>
+  </app-auth-shell>
+}

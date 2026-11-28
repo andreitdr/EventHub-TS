@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, unit, integration, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      # Integration tests start a real PostgreSQL with Testcontainers (Docker is available on the runner).
+      - run: npm run test:e2e
+      - run: npm run build
+
+  frontend:
+    name: Frontend (unit, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng test --watch=false
+      - run: npx ng build --configuration production
+
+  e2e:
+    name: End-to-end (Docker Compose + Playwright)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Create .env for the stack
+        run: |
+          cp .env.example .env
+          sed -i "s|REPLACE_WITH_openssl_rand_base64_32|$(openssl rand -base64 32)|" .env
+          sed -i "s|change-me-db-password|$(openssl rand -hex 16)|" .env
+          echo "SETUP_TOKEN=e2e-setup-token-0123456789" >> .env
+          # All test browsers share one IP, so the sign-in rate limit is raised for this run only.
+          sed -i "s|AUTH_RATE_LIMIT_PER_MINUTE=10|AUTH_RATE_LIMIT_PER_MINUTE=1000|" .env
+      - run: docker compose up --build -d --wait
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npx playwright test
+        working-directory: e2e
+        env:
+          BASE_URL: http://localhost:8080
+          SETUP_TOKEN: e2e-setup-token-0123456789
+      - name: Backend logs on failure
+        if: failure()
+        run: docker compose logs backend --tail 200
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7

@@ -1,0 +1,74 @@
+@if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Loading event" /> }
+
+@if (error()) {
+  <div class="empty-state">
+    <mat-icon aria-hidden="true">event_busy</mat-icon>
+    <p>{{ error() }}</p>
+    <a matButton="filled" routerLink="/events">Back to events</a>
+  </div>
+} @else if (event(); as e) {
+  <a matButton routerLink="/events"><mat-icon>arrow_back</mat-icon>All events</a>
+
+  <div class="hero" [style.background-image]="e.coverUrl ? 'url(' + e.coverUrl + ')' : null" role="img" [attr.aria-label]="e.coverUrl ? 'Cover image for ' + e.title : null">
+    @if (!e.coverUrl) { <mat-icon aria-hidden="true">event</mat-icon> }
+  </div>
+
+  <div class="layout">
+    <article>
+      <div class="row">
+        @if (e.status === 'running') { <span class="chip ok">Happening now</span> }
+        @if (e.status === 'past') { <span class="chip">Ended</span> }
+        @if (e.category) { <span class="chip primary">{{ e.category.name }}</span> }
+      </div>
+      <h1 class="page-title">{{ e.title }}</h1>
+      <p class="muted">Organized by {{ e.owner.username }}</p>
+      @if (e.tags.length) {
+        <div class="tags">
+          @for (t of e.tags; track t) { <a class="chip" [routerLink]="['/events']" [queryParams]="{ tag: t }">#{{ t }}</a> }
+        </div>
+      }
+      <p class="description">{{ e.description }}</p>
+    </article>
+
+    <aside class="card" aria-label="Event details">
+      <ul class="facts">
+        <li><mat-icon aria-hidden="true">schedule</mat-icon><div><strong>When</strong><div>{{ when() }}</div></div></li>
+        <li>
+          <mat-icon aria-hidden="true">location_on</mat-icon>
+          <div><strong>{{ e.location.name }}</strong>@if (e.location.address) { <div class="muted">{{ e.location.address }}</div> }</div>
+        </li>
+        <li>
+          <mat-icon aria-hidden="true">group</mat-icon>
+          <div class="full">
+            <strong class="big">{{ e.spotsLeft }}</strong> of {{ e.capacity }} spots left
+            <div class="meter" [class.full]="e.spotsLeft === 0" role="progressbar" [attr.aria-valuenow]="fill()" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="e.registrationCount + ' registered'">
+              <span [style.width.%]="fill()"></span>
+            </div>
+            <div class="muted small">{{ e.registrationCount }} registered</div>
+          </div>
+        </li>
+      </ul>
+
+      <div class="actions">
+        @if (e.viewer.canRegister) {
+          <button matButton="filled" (click)="register()" [disabled]="busy()"><mat-icon>how_to_reg</mat-icon>Register</button>
+        } @else if (blockLabel()) {
+          <p class="chip" [class.ok]="e.viewer.isRegistered" [class.warn]="e.viewer.registrationBlock === 'FULL'" role="status">{{ blockLabel() }}</p>
+        }
+        @if (canCancel()) {
+          <button matButton="outlined" class="danger" (click)="cancel()" [disabled]="busy()">Cancel my registration</button>
+        }
+        <a matButton="tonal" [href]="'/api/events/' + e.id + '/calendar.ics'" download><mat-icon>calendar_add_on</mat-icon>Add to calendar (.ics)</a>
+        @if (e.viewer.canEdit) {
+          <a matButton="outlined" [routerLink]="['/organizer/events', e.id, 'edit']"><mat-icon>edit</mat-icon>Edit event</a>
+        }
+        @if (e.viewer.isOwner || auth.isAdmin()) {
+          <a matButton [routerLink]="['/organizer/events', e.id, 'attendees']"><mat-icon>groups</mat-icon>See attendees</a>
+        }
+        @if (canDelete()) {
+          <button matButton class="danger" (click)="remove()"><mat-icon>delete</mat-icon>Delete event</button>
+        }
+      </div>
+    </aside>
+  </div>
+}

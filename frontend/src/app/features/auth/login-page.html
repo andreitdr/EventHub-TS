@@ -1,0 +1,61 @@
+@if (!needsCode()) {
+  <app-auth-shell heading="Welcome back" subtitle="Sign in to find events, register, or manage the ones you organize.">
+    @if (expired() && !formError()) {
+      <div class="form-error" role="status"><mat-icon>schedule</mat-icon><div>Your session ended. Please sign in again.</div></div>
+    }
+    @if (formError()) {
+      <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ formError() }}</div></div>
+    }
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field>
+        <mat-label>Username</mat-label>
+        <mat-icon matPrefix>person</mat-icon>
+        <input matInput formControlName="username" autocomplete="username webauthn" required />
+        <mat-error><app-field-errors [control]="form.controls.username" label="Username" /></mat-error>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Password</mat-label>
+        <mat-icon matPrefix>lock</mat-icon>
+        <input matInput [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" required />
+        <button
+          matIconButton
+          matSuffix
+          type="button"
+          (click)="showPassword.set(!showPassword())"
+          [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+        >
+          <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        <mat-error><app-field-errors [control]="form.controls.password" label="Password" /></mat-error>
+      </mat-form-field>
+      @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
+      <button matButton="filled" type="submit" class="primary-action" [disabled]="busy()">Sign in</button>
+    </form>
+
+    @if (passkeysSupported) {
+      <div class="auth-divider">or</div>
+      <button matButton="outlined" type="button" class="secondary-action full" (click)="passkey()" [disabled]="busy()">
+        <mat-icon>passkey</mat-icon>Sign in with a passkey
+      </button>
+    }
+    <p class="auth-footer">New to EventHub? <a routerLink="/register">Create an account</a></p>
+    <p class="auth-footer small" style="margin-top: 8px">Forgot your password? Ask an administrator to reset it.</p>
+  </app-auth-shell>
+} @else {
+  <app-auth-shell heading="Two-step verification" subtitle="Enter the 6-digit code from your authenticator app, or one of your recovery codes.">
+    @if (formError()) {
+      <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ formError() }}</div></div>
+    }
+    <form class="auth-form" [formGroup]="codeForm" (ngSubmit)="submitCode()" novalidate>
+      <mat-form-field>
+        <mat-label>Code</mat-label>
+        <mat-icon matPrefix>pin</mat-icon>
+        <input matInput class="code-input" formControlName="code" inputmode="numeric" autocomplete="one-time-code" required cdkFocusInitial />
+        <mat-error><app-field-errors [control]="codeForm.controls.code" label="The code" /></mat-error>
+      </mat-form-field>
+      @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
+      <button matButton="filled" type="submit" class="primary-action" [disabled]="busy()">Verify</button>
+      <button matButton type="button" class="secondary-action" (click)="cancelCode()">Use another account</button>
+    </form>
+  </app-auth-shell>
+}

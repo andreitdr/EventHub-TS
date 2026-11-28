@@ -1,0 +1,55 @@
+<app-auth-shell [wide]="true" heading="Set up EventHub" subtitle="This page appears only once. It creates the administrator and the first organizer.">
+
+    @if (setup.status(); as s) {
+      <div class="status card" role="status">
+        <mat-icon aria-hidden="true">{{ s.database.connected ? 'check_circle' : 'error' }}</mat-icon>
+        <div>
+          <strong>{{ s.database.connected ? 'Database connected' : 'Database not reachable' }}</strong>
+          <div class="muted small">{{ s.database.version }} · {{ s.database.migrationsApplied }} migration(s) applied</div>
+        </div>
+      </div>
+    }
+
+    @if (formError().length) {
+      <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>@for (m of formError(); track m) { <div>{{ m }}</div> }</div></div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <mat-form-field class="full">
+        <mat-label>Setup token</mat-label>
+        <mat-icon matPrefix>key</mat-icon>
+        <input matInput formControlName="token" autocomplete="off" required />
+        <mat-hint>Printed in the backend logs: <code>docker compose logs backend | grep "Setup token"</code></mat-hint>
+        <mat-error><app-field-errors [control]="form.controls.token" label="The setup token" /></mat-error>
+      </mat-form-field>
+
+      <div class="grid-2" style="margin-top: 24px">
+        @for (part of [{ key: 'admin', title: 'Administrator', text: 'Manages users, roles and themes. Also an organizer.' }, { key: 'organizer', title: 'First organizer', text: 'Creates events and approves new organizers.' }]; track part.key) {
+          <fieldset [formGroupName]="part.key">
+            <legend>{{ part.title }}</legend>
+            <p class="hint muted small">{{ part.text }}</p>
+            <mat-form-field class="full">
+              <mat-label>Username</mat-label>
+              <input matInput formControlName="username" autocomplete="off" required />
+              <mat-hint>{{ hint }}</mat-hint>
+              <mat-error><app-field-errors [control]="form.get(part.key + '.username')!" label="Username" /></mat-error>
+            </mat-form-field>
+            <mat-form-field class="full">
+              <mat-label>Password</mat-label>
+              <input matInput type="password" formControlName="password" autocomplete="new-password" required />
+              <mat-hint>At least 10 characters, not containing the username.</mat-hint>
+              <mat-error><app-field-errors [control]="form.get(part.key + '.password')!" label="Password" /></mat-error>
+            </mat-form-field>
+            <mat-form-field class="full">
+              <mat-label>Repeat password</mat-label>
+              <input matInput type="password" formControlName="confirm" autocomplete="new-password" required />
+              <mat-error><app-field-errors [control]="form.get(part.key + '.confirm')!" label="Repeat password" /></mat-error>
+            </mat-form-field>
+          </fieldset>
+        }
+      </div>
+
+      @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
+      <button matButton="filled" type="submit" class="full primary-action" style="height: 48px" [disabled]="busy()">Create accounts</button>
+    </form>
+</app-auth-shell>

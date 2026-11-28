@@ -1,0 +1,146 @@
+<header class="page-head">
+  <div class="grow">
+    <h1 class="page-title">My account</h1>
+    <p class="muted">Signed in as <strong>{{ auth.user()?.username }}</strong> · {{ roleLabel() }} · member since {{ fmtDate(auth.user()?.createdAt ?? '') }}</p>
+  </div>
+</header>
+
+<div class="sections">
+  <section class="card" aria-labelledby="appearance">
+    <h2 id="appearance"><mat-icon aria-hidden="true">palette</mat-icon>Appearance</h2>
+    <mat-form-field style="min-width: 260px">
+      <mat-label>Theme</mat-label>
+      <mat-select [value]="theme.selectedId()" (selectionChange)="chooseTheme($event.value)">
+        <mat-option [value]="null">Follow my device (light or dark)</mat-option>
+        @for (t of theme.themes(); track t.id) { <mat-option [value]="t.id">{{ t.name }}</mat-option> }
+      </mat-select>
+      <mat-hint>Saved to your account, so it follows you to other devices.</mat-hint>
+    </mat-form-field>
+  </section>
+
+  <section class="card" aria-labelledby="password">
+    <h2 id="password"><mat-icon aria-hidden="true">password</mat-icon>Password</h2>
+    <p class="muted">Changing your password signs you out on all other devices.</p>
+    <a matButton="outlined" routerLink="/change-password">Change password</a>
+  </section>
+
+  <section class="card" aria-labelledby="twofa">
+    <h2 id="twofa"><mat-icon aria-hidden="true">phonelink_lock</mat-icon>Two-step verification</h2>
+    @if (recoveryCodes(); as codes) {
+      <div class="form-ok" role="status"><mat-icon>key</mat-icon><div>Save these recovery codes somewhere safe. Each works once if you lose your phone. They won't be shown again.</div></div>
+      <div class="codes" aria-label="Recovery codes">@for (c of codes; track c) { <span>{{ c }}</span> }</div>
+      <div class="row">
+        <button matButton="outlined" (click)="copyCodes()"><mat-icon>content_copy</mat-icon>Copy codes</button>
+        <button matButton (click)="recoveryCodes.set(null)">I saved them</button>
+      </div>
+    } @else if (auth.user()?.totpEnabled) {
+      <p><span class="chip ok">On</span> Signing in with a password also asks for a code from your authenticator app.
+        You have {{ recoveryLeft() ?? '…' }} unused recovery code(s).</p>
+      <div class="row">
+        <button matButton="outlined" (click)="showRegen.set(!showRegen())">New recovery codes</button>
+        <button matButton class="danger" (click)="showDisable.set(!showDisable())">Turn off</button>
+      </div>
+      @if (showRegen()) {
+        <form [formGroup]="regenForm" (ngSubmit)="regenerate()" class="row" style="margin-top: 12px" novalidate>
+          <mat-form-field><mat-label>Code from your app</mat-label><input matInput formControlName="code" inputmode="numeric" autocomplete="one-time-code" />
+            <mat-error><app-field-errors [control]="regenForm.controls.code" label="The code" /></mat-error></mat-form-field>
+          <button matButton="filled" type="submit">Create new codes</button>
+        </form>
+      }
+      @if (showDisable()) {
+        <form [formGroup]="disableForm" (ngSubmit)="disableTotp()" class="row" style="margin-top: 12px" novalidate>
+          <mat-form-field><mat-label>Your password</mat-label><input matInput type="password" formControlName="password" autocomplete="current-password" />
+            <mat-error><app-field-errors [control]="disableForm.controls.password" label="Password" /></mat-error></mat-form-field>
+          <button matButton="filled" class="danger" type="submit">Turn off two-step verification</button>
+        </form>
+      }
+    } @else if (totpSetup(); as s) {
+      <p>Scan this QR code with an authenticator app (such as Google Authenticator, Microsoft Authenticator, 1Password or Aegis), then enter the 6-digit code it shows.</p>
+      <div class="qr">
+        <img [src]="s.qrDataUrl" alt="QR code for your authenticator app" />
+        <div>
+          <p class="small muted">Can't scan? Enter this key by hand:</p>
+          <p class="secret">{{ s.secret }}</p>
+        </div>
+      </div>
+      <form [formGroup]="confirmForm" (ngSubmit)="confirmTotp()" class="row" novalidate>
+        <mat-form-field><mat-label>6-digit code</mat-label><input matInput formControlName="code" inputmode="numeric" autocomplete="one-time-code" />
+          <mat-error><app-field-errors [control]="confirmForm.controls.code" label="The code" /></mat-error></mat-form-field>
+        <button matButton="filled" type="submit">Turn on</button>
+        <button matButton type="button" (click)="totpSetup.set(null)">Cancel</button>
+      </form>
+    } @else {
+      <p class="muted">Protect your account with a code from your phone in addition to your password.</p>
+      <button matButton="filled" (click)="beginTotp()"><mat-icon>add_moderator</mat-icon>Set up an authenticator app</button>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="passkeys">
+    <h2 id="passkeys"><mat-icon aria-hidden="true">passkey</mat-icon>Passkeys</h2>
+    <p class="muted">Sign in with your fingerprint, face or device PIN instead of a password. A passkey counts as both steps.</p>
+    @if (passkeys().length) {
+      <ul class="plain">
+        @for (p of passkeys(); track p.id) {
+          <li>
+            <mat-icon aria-hidden="true">{{ p.deviceType === 'multiDevice' ? 'cloud_sync' : 'key' }}</mat-icon>
+            <div class="grow">
+              <input #n class="feed" style="padding: 4px 8px" [value]="p.name" (change)="renamePasskey(p, n.value)" [attr.aria-label]="'Name of passkey ' + p.name" maxlength="64" />
+              <div class="small muted">Added {{ fmtDate(p.createdAt) }} · last used {{ fmt(p.lastUsedAt) }}{{ p.backedUp ? ' · synced' : '' }}</div>
+            </div>
+            <button matIconButton (click)="removePasskey(p)" [attr.aria-label]="'Remove passkey ' + p.name"><mat-icon>delete</mat-icon></button>
+          </li>
+        }
+      </ul>
+    }
+    @if (passkeysSupported) {
+      <div class="row">
+        <mat-form-field subscriptSizing="dynamic"><mat-label>Name (e.g. "Work laptop")</mat-label><input matInput [(ngModel)]="passkeyName" maxlength="64" /></mat-form-field>
+        <button matButton="filled" (click)="addPasskey()"><mat-icon>add</mat-icon>Add a passkey</button>
+      </div>
+    } @else {
+      <p class="muted small">This browser doesn't support passkeys.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="calendar">
+    <h2 id="calendar"><mat-icon aria-hidden="true">calendar_month</mat-icon>Calendar</h2>
+    <p class="muted">Download your registrations as a calendar file, or subscribe so your calendar app stays up to date.</p>
+    <div class="row">
+      <a matButton="outlined" href="/api/me/calendar.ics" download><mat-icon>download</mat-icon>Download .ics</a>
+      <button matButton="tonal" (click)="createFeed()"><mat-icon>link</mat-icon>{{ feedEnabled() ? 'Create a new subscription link' : 'Create a subscription link' }}</button>
+      @if (feedEnabled()) { <button matButton class="danger" (click)="revokeFeed()">Turn off link</button> }
+    </div>
+    @if (feedUrl()) {
+      <p class="small">Add this link to your calendar app ("subscribe to calendar by URL"). Keep it private: anyone with it can see your registrations.</p>
+      <div class="row"><span class="feed">{{ feedUrl() }}</span><button matButton (click)="copyFeed()"><mat-icon>content_copy</mat-icon>Copy</button></div>
+    } @else if (feedEnabled()) {
+      <p class="small muted">A subscription link is active. For safety it's only shown when created.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="privacy">
+    <h2 id="privacy"><mat-icon aria-hidden="true">shield_person</mat-icon>Your data</h2>
+    <p class="muted">Download a copy of everything EventHub stores about you (JSON).</p>
+    <a matButton="outlined" href="/api/me/export" download="eventhub-my-data.json"><mat-icon>download</mat-icon>Download my data</a>
+  </section>
+
+  <section class="card danger-zone" aria-labelledby="delete">
+    <h2 id="delete"><mat-icon aria-hidden="true">person_remove</mat-icon>Delete my account</h2>
+    <p class="muted">Your registrations, passkeys and notifications are removed. Past events you organized stay, credited to "Deleted user". Events that haven't ended must be handed over or deleted first. This cannot be undone.</p>
+    @if (!showDelete()) {
+      <button matButton="outlined" class="danger" (click)="showDelete.set(true)">Delete my account…</button>
+    } @else {
+      @if (deleteError()) { <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ deleteError() }}</div></div> }
+      <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()" class="row" novalidate>
+        <mat-form-field><mat-label>Your password</mat-label><input matInput type="password" formControlName="password" autocomplete="current-password" />
+          <mat-error><app-field-errors [control]="deleteForm.controls.password" label="Password" /></mat-error></mat-form-field>
+        @if (auth.user()?.totpEnabled) {
+          <mat-form-field><mat-label>Code from your app</mat-label><input matInput formControlName="code" autocomplete="one-time-code" />
+            <mat-error><app-field-errors [control]="deleteForm.controls.code" label="The code" /></mat-error></mat-form-field>
+        }
+        <button matButton="filled" class="danger" type="submit">Delete permanently</button>
+        <button matButton type="button" (click)="showDelete.set(false)">Cancel</button>
+      </form>
+    }
+  </section>
+</div>

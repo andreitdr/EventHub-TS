@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from './auth.service';
 import type { Theme } from './models';
 import { ThemeService } from './theme.service';
 
@@ -45,6 +46,26 @@ describe('ThemeService', () => {
     expect(document.documentElement.style.getPropertyValue('--mat-sys-primary')).toBe('#222222');
     expect(document.documentElement.dataset['theme']).toBe('dark');
     expect(localStorage.getItem('eventhub.themeId')).toBe('dark');
+  });
+
+  it('keeps a signed-in user\'s choice when the app re-syncs from the user (CI regression)', async () => {
+    await load();
+    const auth = TestBed.inject(AuthService);
+    auth.setUser({ id: 'u1', username: 'viewer', role: 'PARTICIPANT', status: 'ACTIVE', mustChangePassword: false, totpEnabled: false, themeId: null, createdAt: '2026-01-01T00:00:00Z' });
+
+    const done = service.choose('dark');
+    // What the app shell does whenever the user changes: re-read the preference from the user.
+    service.syncFromUser();
+    service.apply();
+    expect(service.selectedId()).toBe('dark');
+    expect(auth.user()?.themeId).toBe('dark');
+
+    const put = http.expectOne('/api/me/preferences');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ themeId: 'dark' });
+    put.flush(null);
+    await done;
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-primary')).toBe('#222222');
   });
 
   it('previews unsaved tokens', async () => {

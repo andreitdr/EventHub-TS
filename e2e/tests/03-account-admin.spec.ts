@@ -88,22 +88,29 @@ test.describe.serial('account security, admin and privacy', () => {
     await expect(page.getByRole('row').filter({ hasText: 'user.password_reset' }).first()).toBeVisible();
   });
 
-  test('an admin adds a theme and an open page picks it up without a reload', async ({ page, browser }) => {
+  test('an admin adds a theme and an open page picks it up without a reload', async ({ page, browser }, testInfo) => {
+    // Unique per attempt, so retries and --repeat-each don't collide with names created earlier.
+    const tag = `${run}${testInfo.repeatEachIndex}${testInfo.retry}`;
     const viewer = await (await browser.newContext()).newPage();
-    await register(viewer, `viewer${run}`, 'Watching-theme-1');
+    await register(viewer, `viewer${tag}`, 'Watching-theme-1');
 
     await signIn(page, ADMIN.username, ADMIN.password);
     await page.goto('/admin/themes');
     await page.getByRole('button', { name: 'New theme' }).click();
-    await page.getByLabel('Name').fill(`Sunset ${run}`);
+    await page.getByLabel('Name').fill(`Sunset ${tag}`);
     await page.getByLabel('primary hex value', { exact: true }).fill('#c2410c');
     await page.getByLabel('primary hex value', { exact: true }).press('Tab');
     await page.getByRole('button', { name: 'Save theme' }).click();
     await expectToast(page, /Theme saved|Saved, with/);
 
     await viewer.getByRole('button', { name: 'Choose a theme' }).click();
-    await expect(viewer.getByRole('menuitem', { name: `Sunset ${run}` })).toBeVisible();
-    await viewer.getByRole('menuitem', { name: `Sunset ${run}` }).click();
+    await expect(viewer.getByRole('menuitem', { name: `Sunset ${tag}` })).toBeVisible();
+    await viewer.getByRole('menuitem', { name: `Sunset ${tag}` }).click();
+    await expect.poll(() => viewer.evaluate(() => document.documentElement.style.getPropertyValue('--mat-sys-primary'))).toBe('#c2410c');
+    // The choice must stick: still applied a moment later and after a reload (it was saved to the account).
+    await viewer.waitForTimeout(1500);
+    expect(await viewer.evaluate(() => document.documentElement.style.getPropertyValue('--mat-sys-primary'))).toBe('#c2410c');
+    await viewer.reload();
     await expect.poll(() => viewer.evaluate(() => document.documentElement.style.getPropertyValue('--mat-sys-primary'))).toBe('#c2410c');
   });
 

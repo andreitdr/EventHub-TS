@@ -64,7 +64,11 @@ export class ThemeService {
     this.selectedId.set(themeId);
     this.writeLocal(themeId);
     this.apply();
-    if (this.auth.authenticated()) {
+    const user = this.auth.user();
+    if (user) {
+      // Keep the signed-in user's preference in step with the choice, so anything that re-syncs from the
+      // user (e.g. the app shell) keeps this theme instead of reverting to the old one.
+      this.auth.setUser({ ...user, themeId });
       await firstValueFrom(this.http.put('/api/me/preferences', { themeId }));
     }
   }

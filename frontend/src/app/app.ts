@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatButtonModule } from '@angular/material/button';
@@ -85,11 +85,14 @@ export class App {
   });
 
   constructor() {
-    // Re-apply the theme when the signed-in user (and so their preference) changes.
+    // Re-apply the theme when the signed-in user (and so their preference) changes. Only the user is
+    // tracked: if this also tracked the selected theme, picking one would re-run it and reset the choice.
     effect(() => {
       this.auth.user();
-      this.theme.syncFromUser();
-      this.theme.apply();
+      untracked(() => {
+        this.theme.syncFromUser();
+        this.theme.apply();
+      });
     });
     const sub = this.notifications.arrived.subscribe((n) => this.toast.info(n.message));
     inject(DestroyRef).onDestroy(() => sub.unsubscribe());

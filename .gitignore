@@ -7,3 +7,5 @@ coverage/
 .DS_Store
 e2e/test-results/
 e2e/playwright-report/
+# Config file written by the setup page when the backend runs outside Docker
+backend/.data/

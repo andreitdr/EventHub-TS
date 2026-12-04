@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { APP_CONFIG, type AppConfig } from '../config/app-config.js';
-import { ENTITIES, MIGRATIONS } from './entities.js';
+import { dataSourceOptions } from './connection.js';
 
 /**
  * PostgreSQL connection. Pending migrations run at startup, before the app accepts requests.
@@ -11,19 +11,10 @@ import { ENTITIES, MIGRATIONS } from './entities.js';
   imports: [
     TypeOrmModule.forRootAsync({
       inject: [APP_CONFIG],
-      useFactory: (config: AppConfig) => ({
-        type: 'postgres' as const,
-        host: config.db.host,
-        port: config.db.port,
-        database: config.db.name,
-        username: config.db.user,
-        password: config.db.password,
-        entities: ENTITIES,
-        migrations: MIGRATIONS,
-        migrationsRun: true,
-        synchronize: false,
-        extra: { max: 20 },
-      }),
+      useFactory: (config: AppConfig) => {
+        if (!config.db) throw new Error('No database is configured. Start the app through main.ts, which runs the setup page first.');
+        return { ...dataSourceOptions(config.db), migrationsRun: true };
+      },
     }),
   ],
 })

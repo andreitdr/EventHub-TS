@@ -24,7 +24,9 @@ async function bootstrapState() {
   const notifications = inject(NotificationsService);
   inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
   try {
-    await setup.load();
+    const status = await setup.load();
+    // Before a database is configured the API serves only the setup routes.
+    if (status.stage === 'database') return;
     const me = await auth.refresh();
     await theme.load();
     if (me.authenticated) void notifications.start().catch(() => undefined);

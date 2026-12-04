@@ -46,9 +46,39 @@ export interface ApiErrorBody {
   code?: string;
 }
 
+/** `database`: no database configured yet. `accounts`: database ready, no admin yet. */
+export type SetupStage = 'database' | 'accounts' | 'done';
+
 export interface SetupStatus {
   setupRequired: boolean;
-  database: { connected: boolean; version: string; migrationsApplied: number };
+  stage: SetupStage;
+  database: { connected: boolean; version: string; migrationsApplied: number } | null;
+}
+
+export type SslMode = 'disable' | 'require' | 'verify-full';
+
+/** A PostgreSQL server the setup page found. */
+export interface DiscoveredServer {
+  host: string;
+  port: number;
+  label: string;
+  ssl: boolean;
+  /** The bundled server: the backend signs in to it without a password. */
+  bundled: boolean;
+}
+
+export interface DatabaseProblem {
+  field: string | null;
+  message: string;
+}
+
+/** Dry-run result of a database connection on the setup page. */
+export interface DatabaseReport {
+  version: string;
+  canProvision: boolean | null;
+  existingInstall: { admins: number } | null;
+  problems: DatabaseProblem[];
+  warnings: string[];
 }
 
 export type EventStatus = 'upcoming' | 'running' | 'past';

@@ -1,55 +1,277 @@
-<app-auth-shell [wide]="true" heading="Set up EventHub" subtitle="This page appears only once. It creates the administrator and the first organizer.">
+<app-auth-shell [wide]="true" heading="Set up EventHub" subtitle="This page appears only once. It connects EventHub to its database and creates the administrator.">
 
-    @if (setup.status(); as s) {
-      <div class="status card" role="status">
-        <mat-icon aria-hidden="true">{{ s.database.connected ? 'check_circle' : 'error' }}</mat-icon>
-        <div>
-          <strong>{{ s.database.connected ? 'Database connected' : 'Database not reachable' }}</strong>
-          <div class="muted small">{{ s.database.version }} · {{ s.database.migrationsApplied }} migration(s) applied</div>
+  <ol class="steps" aria-label="Setup steps">
+    @for (s of steps; track s.title; let i = $index) {
+      <li [class.done]="i < step()" [class.current]="i === step()" [attr.aria-current]="i === step() ? 'step' : null">
+        <span class="dot" aria-hidden="true">@if (i < step()) { <mat-icon>check</mat-icon> } @else { {{ i + 1 }} }</span>
+        <span class="label">{{ s.title }}</span>
+      </li>
+    }
+  </ol>
+
+  @if (formError().length) {
+    <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>@for (m of formError(); track m) { <div>{{ m }}</div> }</div></div>
+  }
+
+  @switch (step()) {
+    @case (0) {
+      <form [formGroup]="tokenForm" (ngSubmit)="checkToken()" novalidate>
+        <p class="lead muted">Enter the one-time setup token. <code>scripts/start.sh</code> prints it when it starts EventHub.</p>
+        <mat-form-field class="full">
+          <mat-label>Setup token</mat-label>
+          <mat-icon matPrefix>key</mat-icon>
+          <input matInput formControlName="token" autocomplete="off" required />
+          <mat-hint>Or find it in the logs: <code>docker compose logs backend | grep "Setup token"</code></mat-hint>
+          <mat-error><app-field-errors [control]="tokenForm.controls.token" label="The setup token" /></mat-error>
+        </mat-form-field>
+        @if (busy() === 'token') { <mat-progress-bar mode="indeterminate" /> }
+        <button matButton="filled" type="submit" class="full primary-action" [disabled]="busy()">Continue</button>
+      </form>
+    }
+
+    @case (1) {
+      <section class="servers" aria-labelledby="servers-title">
+        <div class="section-head">
+          <h2 id="servers-title">PostgreSQL server</h2>
+          <button matButton type="button" (click)="scan()" [disabled]="busy()"><mat-icon>refresh</mat-icon> Scan again</button>
         </div>
-      </div>
-    }
+        @if (busy() === 'scan') {
+          <mat-progress-bar mode="indeterminate" />
+          <p class="muted small">Looking for PostgreSQL servers…</p>
+        }
+        <div class="server-list" role="radiogroup" aria-labelledby="servers-title">
+          @for (s of servers(); track key(s)) {
+            <button type="button" role="radio" class="server" [class.selected]="selected() === key(s)" [attr.aria-checked]="selected() === key(s)" (click)="pick(s)">
+              <mat-icon aria-hidden="true">{{ s.bundled ? 'deployed_code' : 'dns' }}</mat-icon>
+              <span class="server-text">
+                <strong>{{ s.label }}</strong>
+                <span class="muted small">{{ s.host }}:{{ s.port }} · {{ s.ssl ? 'SSL available' : 'no SSL' }}@if (s.bundled) { · no password needed }</span>
+              </span>
+              @if (selected() === key(s)) { <mat-icon class="check" aria-hidden="true">check_circle</mat-icon> }
+            </button>
+          }
+          <button type="button" role="radio" class="server" [class.selected]="selected() === 'new'" [attr.aria-checked]="selected() === 'new'" (click)="pick('new')">
+            <mat-icon aria-hidden="true">add_link</mat-icon>
+            <span class="server-text"><strong>New connection</strong><span class="muted small">Enter the host and port yourself</span></span>
+            @if (selected() === 'new') { <mat-icon class="check" aria-hidden="true">check_circle</mat-icon> }
+          </button>
+        </div>
+        @if (scanned() && !servers().length && busy() !== 'scan') {
+          <p class="muted small">No PostgreSQL server answered on the usual ports. Scan a host, or enter a connection.</p>
+        }
 
-    @if (formError().length) {
-      <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>@for (m of formError(); track m) { <div>{{ m }}</div> }</div></div>
-    }
-
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <mat-form-field class="full">
-        <mat-label>Setup token</mat-label>
-        <mat-icon matPrefix>key</mat-icon>
-        <input matInput formControlName="token" autocomplete="off" required />
-        <mat-hint>Printed in the backend logs: <code>docker compose logs backend | grep "Setup token"</code></mat-hint>
-        <mat-error><app-field-errors [control]="form.controls.token" label="The setup token" /></mat-error>
-      </mat-form-field>
-
-      <div class="grid-2" style="margin-top: 24px">
-        @for (part of [{ key: 'admin', title: 'Administrator', text: 'Manages users, roles and themes. Also an organizer.' }, { key: 'organizer', title: 'First organizer', text: 'Creates events and approves new organizers.' }]; track part.key) {
-          <fieldset [formGroupName]="part.key">
-            <legend>{{ part.title }}</legend>
-            <p class="hint muted small">{{ part.text }}</p>
-            <mat-form-field class="full">
-              <mat-label>Username</mat-label>
-              <input matInput formControlName="username" autocomplete="off" required />
-              <mat-hint>{{ hint }}</mat-hint>
-              <mat-error><app-field-errors [control]="form.get(part.key + '.username')!" label="Username" /></mat-error>
+        <button matButton type="button" class="scan-toggle" (click)="showScan.set(!showScan())" [attr.aria-expanded]="showScan()">
+          <mat-icon>{{ showScan() ? 'expand_less' : 'travel_explore' }}</mat-icon> Scan a host for PostgreSQL
+        </button>
+        @if (showScan()) {
+          <form class="scan" [formGroup]="scanForm" (ngSubmit)="scanHost()" novalidate>
+            <mat-form-field class="grow">
+              <mat-label>Host to scan</mat-label>
+              <input matInput formControlName="host" autocomplete="off" placeholder="192.168.1.20" />
+              <mat-error><app-field-errors [control]="scanForm.controls.host" label="Host" /></mat-error>
             </mat-form-field>
+            <mat-form-field>
+              <mat-label>Ports</mat-label>
+              <input matInput formControlName="ports" autocomplete="off" />
+              <mat-hint>A port, a list or a range (at most 256)</mat-hint>
+              <mat-error><app-field-errors [control]="scanForm.controls.ports" label="Ports" /></mat-error>
+            </mat-form-field>
+            <button matButton="tonal" type="submit" [disabled]="busy()">Scan</button>
+          </form>
+        }
+      </section>
+
+      <form [formGroup]="dbForm" (ngSubmit)="provision()" novalidate>
+        <div class="conn">
+          <mat-form-field class="host">
+            <mat-label>Host</mat-label>
+            <input matInput formControlName="host" autocomplete="off" required />
+            <mat-error><app-field-errors [control]="dbForm.controls.host" label="Host" /></mat-error>
+          </mat-form-field>
+          <mat-form-field class="port">
+            <mat-label>Port</mat-label>
+            <input matInput type="number" formControlName="port" required />
+            <mat-error><app-field-errors [control]="dbForm.controls.port" label="Port" /></mat-error>
+          </mat-form-field>
+          <mat-form-field class="ssl">
+            <mat-label>SSL</mat-label>
+            <mat-select formControlName="ssl">
+              <mat-option value="disable">Off</mat-option>
+              <mat-option value="require">Require</mat-option>
+              <mat-option value="verify-full">Require and verify</mat-option>
+            </mat-select>
+            <mat-error><app-field-errors [control]="dbForm.controls.ssl" label="SSL" /></mat-error>
+          </mat-form-field>
+        </div>
+
+        <span class="type-label" id="mode-label">EventHub's database</span>
+        <mat-button-toggle-group class="mode" formControlName="mode" aria-labelledby="mode-label" hideSingleSelectionIndicator>
+          <mat-button-toggle value="create"><mat-icon>add_circle</mat-icon> Create a new database</mat-button-toggle>
+          <mat-button-toggle value="existing"><mat-icon>database</mat-icon> Use an existing database</mat-button-toggle>
+        </mat-button-toggle-group>
+        <p class="muted small mode-hint">
+          @if (mode() === 'create') {
+            EventHub creates its own user (not a superuser) and a database it owns, then sets up the tables as that user.
+          } @else {
+            For managed PostgreSQL. The user must be able to create tables in the database. An existing EventHub database is reused as it is.
+          }
+        </p>
+
+        @if (mode() === 'create') {
+          @if (useBundled()) {
+            <div class="note" role="note">
+              <mat-icon aria-hidden="true">verified_user</mat-icon>
+              <div>EventHub signs in to the bundled server with its built-in administrator account, so you don't need a password. That account's password is removed once setup is done.</div>
+            </div>
+          } @else {
+            <fieldset formGroupName="superuser">
+              <legend>Server administrator</legend>
+              <p class="hint muted small">A superuser, or a role that may create roles and databases. Used once, never saved.</p>
+              <div class="grid-2">
+                <mat-form-field class="full">
+                  <mat-label>Administrator user</mat-label>
+                  <input matInput formControlName="username" autocomplete="off" required />
+                  <mat-error><app-field-errors [control]="dbForm.controls.superuser.controls.username" label="Administrator user" /></mat-error>
+                </mat-form-field>
+                <mat-form-field class="full">
+                  <mat-label>Administrator password</mat-label>
+                  <input matInput type="password" formControlName="password" autocomplete="off" required />
+                  <mat-error><app-field-errors [control]="dbForm.controls.superuser.controls.password" label="Administrator password" /></mat-error>
+                </mat-form-field>
+              </div>
+            </fieldset>
+          }
+        }
+
+        <fieldset>
+          <legend>{{ mode() === 'create' ? 'New database for EventHub' : 'Existing database' }}</legend>
+          <div class="grid-2">
+            <mat-form-field class="full">
+              <mat-label>Database name</mat-label>
+              <input matInput formControlName="database" autocomplete="off" required />
+              <mat-error><app-field-errors [control]="dbForm.controls.database" label="Database name" /></mat-error>
+            </mat-form-field>
+            <mat-form-field class="full">
+              <mat-label>Database user</mat-label>
+              <input matInput formControlName="username" autocomplete="off" required />
+              <mat-error><app-field-errors [control]="dbForm.controls.username" label="Database user" /></mat-error>
+            </mat-form-field>
+          </div>
+          <mat-form-field class="full">
+            <mat-label>Database user password</mat-label>
+            <input matInput [type]="revealPassword() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" required />
+            <button matIconButton matSuffix type="button" (click)="revealPassword.set(!revealPassword())" [attr.aria-label]="revealPassword() ? 'Hide password' : 'Show password'">
+              <mat-icon>{{ revealPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+            @if (mode() === 'create') {
+              <button matIconButton matSuffix type="button" (click)="regeneratePassword()" aria-label="Generate a new password"><mat-icon>autorenew</mat-icon></button>
+            }
+            @if (mode() === 'create') {
+              <mat-hint>Generated for you. EventHub keeps it in its config file, so you don't need to remember it.</mat-hint>
+            }
+            <mat-error><app-field-errors [control]="dbForm.controls.password" label="Password" /></mat-error>
+          </mat-form-field>
+        </fieldset>
+
+        <div class="conn-string">
+          <span class="muted small">Connection string</span>
+          <code data-testid="connection-string">{{ connection() }}</code>
+        </div>
+
+        @if (report(); as r) {
+          <div class="report" [class.bad]="r.problems.length" role="status">
+            <mat-icon aria-hidden="true">{{ r.problems.length ? 'error' : 'check_circle' }}</mat-icon>
+            <div>
+              <strong>{{ r.problems.length ? 'Fix these first' : 'Connection works' }}</strong>
+              <span class="muted small"> · {{ r.version }}</span>
+              <ul>
+                @for (p of r.problems; track p.message) { <li>{{ p.message }}</li> }
+                @for (w of r.warnings; track w) { <li class="warn">{{ w }}</li> }
+                @if (!r.problems.length && mode() === 'create') { <li>Ready to create the database "{{ dbForm.controls.database.value }}" owned by "{{ dbForm.controls.username.value }}".</li> }
+              </ul>
+            </div>
+          </div>
+        }
+
+        @if (busy() === 'test' || busy() === 'provision' || busy() === 'switching') { <mat-progress-bar mode="indeterminate" /> }
+        @if (busy() === 'provision') { <p class="muted small" role="status">{{ mode() === 'create' ? 'Creating the database and its tables…' : 'Setting up the tables…' }}</p> }
+        @if (busy() === 'switching') { <p class="muted small" role="status">Starting EventHub with its database…</p> }
+
+        <div class="actions">
+          <button matButton="outlined" type="button" (click)="test()" [disabled]="busy()">Test connection</button>
+          <button matButton="filled" type="submit" class="primary-action" [disabled]="busy()">{{ mode() === 'create' ? 'Create database' : 'Use this database' }}</button>
+        </div>
+      </form>
+    }
+
+    @case (2) {
+      @if (setup.status()?.database; as db) {
+        <div class="status card" role="status">
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          <div>
+            <strong>Database connected</strong>
+            <div class="muted small">{{ db.version }} · {{ db.migrationsApplied }} migration(s) applied</div>
+          </div>
+        </div>
+      }
+
+      <form [formGroup]="accountsForm" (ngSubmit)="createAccounts()" novalidate>
+        <fieldset formGroupName="admin">
+          <legend>Administrator</legend>
+          <p class="hint muted small">Manages users, roles and themes. Also an organizer: creates events and approves new organizers.</p>
+          <mat-form-field class="full">
+            <mat-label>Username</mat-label>
+            <input matInput formControlName="username" autocomplete="off" required />
+            <mat-hint>{{ hint }}</mat-hint>
+            <mat-error><app-field-errors [control]="accountsForm.controls.admin.controls.username" label="Username" /></mat-error>
+          </mat-form-field>
+          <div class="grid-2">
             <mat-form-field class="full">
               <mat-label>Password</mat-label>
               <input matInput type="password" formControlName="password" autocomplete="new-password" required />
               <mat-hint>At least 10 characters, not containing the username.</mat-hint>
-              <mat-error><app-field-errors [control]="form.get(part.key + '.password')!" label="Password" /></mat-error>
+              <mat-error><app-field-errors [control]="accountsForm.controls.admin.controls.password" label="Password" /></mat-error>
             </mat-form-field>
             <mat-form-field class="full">
               <mat-label>Repeat password</mat-label>
               <input matInput type="password" formControlName="confirm" autocomplete="new-password" required />
-              <mat-error><app-field-errors [control]="form.get(part.key + '.confirm')!" label="Repeat password" /></mat-error>
+              <mat-error><app-field-errors [control]="accountsForm.controls.admin.controls.confirm" label="Repeat password" /></mat-error>
             </mat-form-field>
+          </div>
+        </fieldset>
+
+        <mat-checkbox formControlName="withOrganizer">Also create a separate organizer account</mat-checkbox>
+        <p class="muted small checkbox-hint">Optional. The administrator can already create events.</p>
+
+        @if (withOrganizer()) {
+          <fieldset formGroupName="organizer">
+            <legend>Organizer</legend>
+            <p class="hint muted small">Creates events and approves new organizers.</p>
+            <mat-form-field class="full">
+              <mat-label>Username</mat-label>
+              <input matInput formControlName="username" autocomplete="off" required />
+              <mat-hint>{{ hint }}</mat-hint>
+              <mat-error><app-field-errors [control]="accountsForm.controls.organizer.controls.username" label="Username" /></mat-error>
+            </mat-form-field>
+            <div class="grid-2">
+              <mat-form-field class="full">
+                <mat-label>Password</mat-label>
+                <input matInput type="password" formControlName="password" autocomplete="new-password" required />
+                <mat-hint>At least 10 characters, not containing the username.</mat-hint>
+                <mat-error><app-field-errors [control]="accountsForm.controls.organizer.controls.password" label="Password" /></mat-error>
+              </mat-form-field>
+              <mat-form-field class="full">
+                <mat-label>Repeat password</mat-label>
+                <input matInput type="password" formControlName="confirm" autocomplete="new-password" required />
+                <mat-error><app-field-errors [control]="accountsForm.controls.organizer.controls.confirm" label="Repeat password" /></mat-error>
+              </mat-form-field>
+            </div>
           </fieldset>
         }
-      </div>
 
-      @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
-      <button matButton="filled" type="submit" class="full primary-action" style="height: 48px" [disabled]="busy()">Create accounts</button>
-    </form>
+        @if (busy() === 'accounts') { <mat-progress-bar mode="indeterminate" /> }
+        <button matButton="filled" type="submit" class="full primary-action" [disabled]="busy()">Finish setup</button>
+      </form>
+    }
+  }
 </app-auth-shell>

@@ -17,70 +17,177 @@ Event management app. Organizers create and manage events, participants find the
 
 ## Quick start (Docker)
 
-```bash
-cp .env.example .env
-```
-
-Edit `.env`: set `POSTGRES_PASSWORD` and `MFA_ENCRYPTION_KEY`.
+Build and start the app (creates `.env` from `.env.example` on first run):
 
 ```bash
-openssl rand -base64 32
+bash scripts/start.sh
 ```
+
+Or by hand:
 
 ```bash
-docker compose up --build -d
+docker compose up --build -d --wait
 ```
-
-Get the one-time setup token (or set `SETUP_TOKEN` in `.env` beforehand):
 
 ```bash
 docker compose logs backend | grep "Setup token"
 ```
 
-Open http://localhost:8080. You are sent to `/setup`, which creates the admin and the first organizer. Data persists in the `pgdata` volume.
+Open http://localhost:8080. You are sent to `/setup`, a short wizard:
+
+1. **Setup token.** The script prints it (or set `SETUP_TOKEN` in `.env` beforehand). It is the only thing you copy.
+2. **Database.** The page lists the PostgreSQL servers it finds: the bundled one, and any on the Docker host's usual ports. You can also scan a host and port range, or enter a connection by hand.
+   - **Create a new database**: EventHub signs in as a superuser and creates its own role (not a superuser) and database, then runs the migrations as that role. The bundled server needs no password: its superuser password is generated into a private volume, used only by the backend, and removed from the server once setup is done.
+   - **Use an existing database**: for managed PostgreSQL. EventHub checks the role's rights, then runs the migrations. An existing EventHub database (a reinstall) is taken over as it is.
+3. **Administrator.** The admin is also an organizer. A separate organizer account is optional.
+
+The connection and the generated secrets are saved in `/app/data/eventhub.json` (the `appdata` volume, readable only by the app). Accounts and all other data are in PostgreSQL. To reach the bundled database as a superuser after setup:
+
+```bash
+docker compose exec db psql -U postgres
+```
+
+Upgrading a stack created before the setup wizard: its `pgdata` volume keeps the old `eventhub` user, so the bundled server's generated password does not apply to it. On the setup page choose **Use an existing database** and enter the old `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` from your `.env`: the data is kept. Keep `MFA_ENCRYPTION_KEY` in `.env` too, or two-step sign-in secrets can no longer be read. To start from scratch instead (this deletes all data):
+
+```bash
+docker compose down -v
+```
 
 ## Configuration
 
-Set in `.env` (see `.env.example`).
+Everything in `.env` is optional (see `.env.example`). The database is chosen on the setup page.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `POSTGRES_DB` | `eventhub` | Database name, created on first start |
-| `POSTGRES_USER` | `eventhub` | Database user |
-| `POSTGRES_PASSWORD` | `change-me-db-password` | Database password. Change it. |
-| `MFA_ENCRYPTION_KEY` | placeholder | 32 bytes, base64. Encrypts TOTP secrets. Required. |
-| `SETUP_TOKEN` | empty | Fixed one-time setup token. If empty, one is generated and printed in the backend logs. |
+| `SETUP_TOKEN` | empty | Fixed one-time setup token. If empty, one is generated, saved in the config file until setup is done, and printed in the backend logs. |
 | `APP_ORIGIN` | `http://localhost:8080` | Public URL of the app. Must match what the browser shows (passkeys, Origin check). |
 | `WEBAUTHN_RP_ID` | `localhost` | Passkey relying party ID (your domain). |
 | `WEBAUTHN_RP_NAME` | `EventHub` | Passkey relying party name |
 | `COOKIE_SECURE` | `false` | Set to `true` behind HTTPS so cookies get the Secure flag |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | `10` | Sign-in attempts per minute per IP. Raise only for automated tests. |
+| `MFA_ENCRYPTION_KEY` | generated | 32 bytes, base64. Encrypts TOTP secrets. Generated into the config file if not set. Never change it once in use. |
 | `HTTP_PORT` | `8080` | Host port of the web container |
 
 Passkeys need HTTPS on anything other than `localhost`, so set `APP_ORIGIN`, `WEBAUTHN_RP_ID` and `COOKIE_SECURE` together when you deploy.
 
-## Local development
+The backend also reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` and `DB_SSL` (`disable`, `require` or `verify-full`). When `DB_HOST` is set they win over the config file and the database step of setup is skipped. Tests and `scripts/dev-backend.sh` use this.
 
-Node 24 (see `.nvmrc`). With nvm installed through Homebrew, nvm is not added to your shell profile automatically. Add the two lines from `brew info nvm` to `~/.zshrc` (or your profile) yourself:
+## Build from source
+
+You need Git, Docker (with Compose) and Node 24 (see `.nvmrc`). Prepare your system once, then follow the common steps.
+
+### macOS
+
+Requires [Homebrew](https://brew.sh).
 
 ```bash
-export NVM_DIR="$HOME/.nvm"
-[ -s "/opt/homebrew/opt/nvm/nvm.sh" ] && \. "/opt/homebrew/opt/nvm/nvm.sh"
+brew install git nvm
 ```
 
-Then install the version from `.nvmrc`:
+```bash
+brew install --cask docker-desktop
+```
+
+Start Docker Desktop:
+
+```bash
+open -a Docker
+```
+
+Homebrew does not add nvm to your shell profile. Add it to `~/.zshrc`:
+
+```bash
+mkdir -p ~/.nvm
+cat >> ~/.zshrc <<'PROFILE'
+export NVM_DIR="$HOME/.nvm"
+[ -s "$(brew --prefix nvm)/nvm.sh" ] && . "$(brew --prefix nvm)/nvm.sh"
+PROFILE
+source ~/.zshrc
+```
+
+### Linux
+
+These commands are for Debian and Ubuntu. On other distributions, install `git` and `curl` with your package manager.
+
+```bash
+sudo apt-get update && sudo apt-get install -y git curl ca-certificates openssl
+```
+
+Install Docker Engine and Compose with [Docker's install script](https://docs.docker.com/engine/install/):
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+```
+
+Allow your user to run Docker without `sudo` (this group has root-level access), then log out and back in:
+
+```bash
+sudo usermod -aG docker "$USER"
+```
+
+Install nvm, then open a new terminal:
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+```
+
+### Windows
+
+Run these in PowerShell:
+
+```powershell
+winget install --id Git.Git -e
+```
+
+```powershell
+winget install --id Docker.DockerDesktop -e
+```
+
+```powershell
+winget install --id CoreyButler.NVMforWindows -e
+```
+
+Restart Windows if asked, and start Docker Desktop. Then, in a new PowerShell window:
+
+```powershell
+nvm install 24
+```
+
+```powershell
+nvm use 24
+```
+
+Run all the following commands, including those in [Quick start](#quick-start-docker) and [Tests](#tests), in **Git Bash**, because the scripts are Bash scripts.
+
+### Common steps
+
+Clone the repository and enter its folder. On macOS and Linux, install the Node version from `.nvmrc` (Windows already has it):
 
 ```bash
 nvm install
 ```
 
-Start the API on http://localhost:3000. If missing, it starts a dev PostgreSQL container `eventhub-devdb` on port 55432. The dev setup token is `dev-setup-token-1234`.
+Install the dependencies:
+
+```bash
+(cd backend && npm ci) && (cd frontend && npm ci)
+```
+
+Build both apps (output in `backend/dist` and `frontend/dist`):
+
+```bash
+(cd backend && npm run build) && (cd frontend && npm run build)
+```
+
+### Run in development
+
+Start the API on http://localhost:3000. Unless `DB_HOST` is set, it starts a dev PostgreSQL container `eventhub-devdb` on port 55432. The dev setup token is `dev-setup-token-1234`.
 
 ```bash
 bash scripts/dev-backend.sh
 ```
 
-Start Angular on http://localhost:4200, proxying `/api` to the backend:
+In a second terminal, start Angular on http://localhost:4200, proxying `/api` to the backend:
 
 ```bash
 bash scripts/dev-frontend.sh

@@ -11,6 +11,9 @@ WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
+# The setup page writes the config file (database connection, generated secrets) here: mount a volume on it.
+ENV CONFIG_DIR=/app/data
+RUN mkdir -p /app/data && chown node:node /app/data && chmod 0700 /app/data
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

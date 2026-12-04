@@ -1,17 +1,38 @@
 name: eventhub
 
 services:
+  # Generates the bundled PostgreSQL's superuser password once, into a volume only db and backend mount.
+  # Nobody has to copy it: the setup page uses it to create EventHub's own role, then removes it from the server.
+  bootstrap:
+    image: alpine:3.22
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - |
+        f=/bootstrap/postgres-password
+        if [ ! -s "$$f" ]; then
+          umask 077
+          head -c 32 /dev/urandom | base64 | tr -d '/+=\n' > "$$f"
+        fi
+        # Readable by postgres (uid 70) and the backend's node user (gid 1000) only.
+        chown 70:1000 "$$f" && chmod 0440 "$$f"
+    volumes:
+      - pgbootstrap:/bootstrap
+
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD_FILE: /run/bootstrap/postgres-password
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - pgbootstrap:/run/bootstrap:ro
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -22,18 +43,27 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_NAME: ${POSTGRES_DB}
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
-      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY}
+      # The database connection and generated secrets are written here by the setup page.
+      CONFIG_DIR: /app/data
+      # The bundled database, which the setup page can provision without asking for a password.
+      BUNDLED_DB_HOST: db
+      BUNDLED_DB_PORT: 5432
+      BUNDLED_DB_PASSWORD_FILE: /run/bootstrap/postgres-password
+      # Where the setup page looks for PostgreSQL servers (the bundled one and the Docker host).
+      DB_DISCOVERY_HOSTS: db,host.docker.internal
+      # Optional: overrides the key generated into the config file.
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}
       SETUP_TOKEN: ${SETUP_TOKEN:-}
-      APP_ORIGIN: ${APP_ORIGIN}
-      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID}
-      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-EventHub}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - appdata:/app/data
+      - pgbootstrap:/run/bootstrap:ro
     depends_on:
       db:
         condition: service_healthy
@@ -54,3 +84,5 @@ services:
 
 volumes:
   pgdata:
+  pgbootstrap:
+  appdata:

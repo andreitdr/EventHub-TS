@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, inject, signal, viewChild } from '@angular/core';
+import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -20,13 +20,14 @@ import { AdminNav } from './admin-nav';
   template: `
     <header class="page-head"><div class="grow"><h1 class="page-title">Administration</h1><p class="muted">Categories help people filter events.</p></div></header>
     <app-admin-nav>
-      <form [formGroup]="form" (ngSubmit)="add()" class="row" novalidate>
-        <mat-form-field style="flex: 1; max-width: 360px">
+      <form [formGroup]="form" (ngSubmit)="add()" class="field-row toolbar" novalidate>
+        <mat-form-field class="name">
           <mat-label>New category</mat-label>
-          <input matInput formControlName="name" required />
+          <input matInput formControlName="name" maxlength="40" required />
+          <mat-hint>2–40 characters, e.g. "Music" or "Workshops".</mat-hint>
           <mat-error><app-field-errors [control]="form.controls.name" label="Name" /></mat-error>
         </mat-form-field>
-        <button matButton="filled" type="submit"><mat-icon>add</mat-icon>Add</button>
+        <button matButton="filled" type="submit" [disabled]="busy()"><mat-icon>add</mat-icon>Add category</button>
       </form>
       <div class="table-wrap card" style="padding: 0; max-width: 720px">
         <table class="data">
@@ -57,12 +58,16 @@ import { AdminNav } from './admin-nav';
       </div>
     </app-admin-nav>
   `,
-  styles: `.inline-input { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--mat-sys-outline); background: var(--mat-sys-surface); color: inherit; }`,
+  styles: `.name { flex: 1 1 240px; max-width: 420px; }
+  .inline-input { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--mat-sys-outline); background: var(--mat-sys-surface); color: inherit; }`,
 })
 export class CategoriesPage {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(MatDialog);
+  /** Resets the "submitted" state too, so the cleared field doesn't show "Name is required." after adding. */
+  private readonly formDir = viewChild.required(FormGroupDirective);
+  protected readonly busy = signal(false);
   protected readonly categories = signal<Category[]>([]);
   protected readonly editing = signal<string | null>(null);
   protected readonly renameText = signal('');
@@ -82,14 +87,18 @@ export class CategoriesPage {
 
   protected async add() {
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.busy()) return;
+    this.busy.set(true);
     try {
-      await firstValueFrom(this.http.post('/api/categories', { name: this.form.getRawValue().name.trim() }));
-      this.form.reset();
+      const created = await firstValueFrom(this.http.post<Category>('/api/categories', { name: this.form.getRawValue().name.trim() }));
+      this.formDir().resetForm({ name: '' });
+      this.toast.success(`Category "${created.name}" added.`);
       await this.load();
     } catch (e) {
       const err = apiError(e);
       if (applyServerErrors(this.form, err).length || !err.details.length) this.toast.error(err.message);
+    } finally {
+      this.busy.set(false);
     }
   }
 

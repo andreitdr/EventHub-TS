@@ -2,6 +2,9 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 
@@ -34,6 +37,8 @@ export async function startApp(opts: { setup?: boolean; throttle?: boolean } = {
     DB_PASSWORD: pg.getPassword(),
     MFA_ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
     SETUP_TOKEN,
+    // Keep the config file the app writes (setup token, generated secrets) out of the developer's backend/.data.
+    CONFIG_DIR: mkdtempSync(join(tmpdir(), 'eventhub-test-config-')),
     APP_ORIGIN: 'http://localhost:8080',
     WEBAUTHN_RP_ID: 'localhost',
   });
@@ -81,6 +86,8 @@ type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 /** A browser-like client: keeps cookies and sends the XSRF header like Angular's HttpClient. */
 export class Client {
   readonly cookies = new Map<string, string>();
+  /** Sent with every request (e.g. X-Setup-Token). */
+  readonly headers: Record<string, string> = {};
 
   constructor(private readonly app: INestApplication) {}
 
@@ -128,7 +135,7 @@ export class Client {
 
   private async run(method: Method, url: string, body: object | undefined, opts: { xsrf?: boolean }) {
     if (method !== 'get' && opts.xsrf !== false) await this.ensureXsrf();
-    let r = request(this.app.getHttpServer())[method](url).set('Cookie', this.cookieHeader());
+    let r = request(this.app.getHttpServer())[method](url).set('Cookie', this.cookieHeader()).set(this.headers);
     if (method !== 'get' && opts.xsrf !== false) r = r.set('x-xsrf-token', this.cookies.get('XSRF-TOKEN') ?? '');
     if (body !== undefined) r = r.send(body);
     const res = await r;

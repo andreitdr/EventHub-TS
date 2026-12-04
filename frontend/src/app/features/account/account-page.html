@@ -6,7 +6,7 @@
 </header>
 
 <div class="sections">
-  <section class="card" aria-labelledby="appearance">
+  <section class="card form-stack" aria-labelledby="appearance">
     <h2 id="appearance"><mat-icon aria-hidden="true">palette</mat-icon>Appearance</h2>
     <mat-form-field style="min-width: 260px">
       <mat-label>Theme</mat-label>
@@ -18,13 +18,13 @@
     </mat-form-field>
   </section>
 
-  <section class="card" aria-labelledby="password">
+  <section class="card form-stack" aria-labelledby="password">
     <h2 id="password"><mat-icon aria-hidden="true">password</mat-icon>Password</h2>
     <p class="muted">Changing your password signs you out on all other devices.</p>
     <a matButton="outlined" routerLink="/change-password">Change password</a>
   </section>
 
-  <section class="card" aria-labelledby="twofa">
+  <section class="card form-stack" aria-labelledby="twofa">
     <h2 id="twofa"><mat-icon aria-hidden="true">phonelink_lock</mat-icon>Two-step verification</h2>
     @if (recoveryCodes(); as codes) {
       <div class="form-ok" role="status"><mat-icon>key</mat-icon><div>Save these recovery codes somewhere safe. Each works once if you lose your phone. They won't be shown again.</div></div>
@@ -41,14 +41,14 @@
         <button matButton class="danger" (click)="showDisable.set(!showDisable())">Turn off</button>
       </div>
       @if (showRegen()) {
-        <form [formGroup]="regenForm" (ngSubmit)="regenerate()" class="row" style="margin-top: 12px" novalidate>
+        <form [formGroup]="regenForm" (ngSubmit)="regenerate()" class="field-row" novalidate>
           <mat-form-field><mat-label>Code from your app</mat-label><input matInput formControlName="code" inputmode="numeric" autocomplete="one-time-code" />
             <mat-error><app-field-errors [control]="regenForm.controls.code" label="The code" /></mat-error></mat-form-field>
           <button matButton="filled" type="submit">Create new codes</button>
         </form>
       }
       @if (showDisable()) {
-        <form [formGroup]="disableForm" (ngSubmit)="disableTotp()" class="row" style="margin-top: 12px" novalidate>
+        <form [formGroup]="disableForm" (ngSubmit)="disableTotp()" class="field-row" novalidate>
           <mat-form-field><mat-label>Your password</mat-label><input matInput type="password" formControlName="password" autocomplete="current-password" />
             <mat-error><app-field-errors [control]="disableForm.controls.password" label="Password" /></mat-error></mat-form-field>
           <button matButton="filled" class="danger" type="submit">Turn off two-step verification</button>
@@ -63,7 +63,7 @@
           <p class="secret">{{ s.secret }}</p>
         </div>
       </div>
-      <form [formGroup]="confirmForm" (ngSubmit)="confirmTotp()" class="row" novalidate>
+      <form [formGroup]="confirmForm" (ngSubmit)="confirmTotp()" class="field-row" novalidate>
         <mat-form-field><mat-label>6-digit code</mat-label><input matInput formControlName="code" inputmode="numeric" autocomplete="one-time-code" />
           <mat-error><app-field-errors [control]="confirmForm.controls.code" label="The code" /></mat-error></mat-form-field>
         <button matButton="filled" type="submit">Turn on</button>
@@ -75,7 +75,7 @@
     }
   </section>
 
-  <section class="card" aria-labelledby="passkeys">
+  <section class="card form-stack" aria-labelledby="passkeys">
     <h2 id="passkeys"><mat-icon aria-hidden="true">passkey</mat-icon>Passkeys</h2>
     <p class="muted">Sign in with your fingerprint, face or device PIN instead of a password. A passkey counts as both steps.</p>
     @if (passkeys().length) {
@@ -93,7 +93,7 @@
       </ul>
     }
     @if (passkeysSupported) {
-      <div class="row">
+      <div class="field-row">
         <mat-form-field subscriptSizing="dynamic"><mat-label>Name (e.g. "Work laptop")</mat-label><input matInput [(ngModel)]="passkeyName" maxlength="64" /></mat-form-field>
         <button matButton="filled" (click)="addPasskey()"><mat-icon>add</mat-icon>Add a passkey</button>
       </div>
@@ -102,7 +102,7 @@
     }
   </section>
 
-  <section class="card" aria-labelledby="calendar">
+  <section class="card form-stack" aria-labelledby="calendar">
     <h2 id="calendar"><mat-icon aria-hidden="true">calendar_month</mat-icon>Calendar</h2>
     <p class="muted">Download your registrations as a calendar file, or subscribe so your calendar app stays up to date.</p>
     <div class="row">
@@ -118,20 +118,20 @@
     }
   </section>
 
-  <section class="card" aria-labelledby="privacy">
+  <section class="card form-stack" aria-labelledby="privacy">
     <h2 id="privacy"><mat-icon aria-hidden="true">shield_person</mat-icon>Your data</h2>
     <p class="muted">Download a copy of everything EventHub stores about you (JSON).</p>
     <a matButton="outlined" href="/api/me/export" download="eventhub-my-data.json"><mat-icon>download</mat-icon>Download my data</a>
   </section>
 
-  <section class="card danger-zone" aria-labelledby="delete">
+  <section class="card form-stack danger-zone" aria-labelledby="delete">
     <h2 id="delete"><mat-icon aria-hidden="true">person_remove</mat-icon>Delete my account</h2>
     <p class="muted">Your registrations, passkeys and notifications are removed. Past events you organized stay, credited to "Deleted user". Events that haven't ended must be handed over or deleted first. This cannot be undone.</p>
     @if (!showDelete()) {
       <button matButton="outlined" class="danger" (click)="showDelete.set(true)">Delete my account…</button>
     } @else {
       @if (deleteError()) { <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ deleteError() }}</div></div> }
-      <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()" class="row" novalidate>
+      <form [formGroup]="deleteForm" (ngSubmit)="deleteAccount()" class="field-row" novalidate>
         <mat-form-field><mat-label>Your password</mat-label><input matInput type="password" formControlName="password" autocomplete="current-password" />
           <mat-error><app-field-errors [control]="deleteForm.controls.password" label="Password" /></mat-error></mat-form-field>
         @if (auth.user()?.totpEnabled) {

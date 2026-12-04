@@ -21,7 +21,7 @@
     </aside>
 
     @if (draft(); as d) {
-      <section class="card" aria-label="Theme editor">
+      <section class="card form-stack editor" aria-label="Theme editor">
         <p class="preview-note muted small"><mat-icon aria-hidden="true">visibility</mat-icon>You are previewing this theme. Only you see it until you save.</p>
         @if (error()) { <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ error() }}</div></div> }
 

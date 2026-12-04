@@ -19,7 +19,7 @@ import { EventsApi } from '../events/events-api';
   template: `
     <h2 mat-dialog-title>New location</h2>
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <mat-dialog-content>
+      <mat-dialog-content class="form-stack">
         @if (error()) { <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ error() }}</div></div> }
         <mat-form-field class="full">
           <mat-label>Name</mat-label>

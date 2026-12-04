@@ -139,10 +139,52 @@ h1.page-title {
   align-items: center;
 }
 
+// --- Form spacing ---------------------------------------------------------------------------------------------
+// Fields use subscriptSizing: 'dynamic' (app.config.ts): no space is reserved under a field for its hint or error,
+// so the space between fields comes from the containers below. One vertical rhythm everywhere: --form-gap.
+:root {
+  --form-gap: 16px;
+}
+
+// Fields, rows and blocks stacked vertically: card sections, dialog content.
+.form-stack > * + * {
+  margin-top: var(--form-gap);
+}
+// A heading stays close to what it introduces.
+.form-stack > :is(h2, h3) + * {
+  margin-top: 12px;
+}
+// Inside a stack the stack sets the spacing, not the children's own margins.
+.form-stack > :is(p, ul, ol, h2, h3, .form-error, .form-ok) {
+  margin-bottom: 0;
+}
+.form-stack > :first-child {
+  margin-top: 0;
+}
+
+// Fields side by side, with buttons: filters, inline add and edit. Top-aligned, so a hint or error under one field
+// doesn't move its neighbours; a button is centred on the field's box, whatever the theme's density.
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  > .mat-mdc-button-base:not(.mat-mdc-icon-button) {
+    flex: none;
+    margin-top: calc((var(--mat-form-field-container-height, 56px) - var(--mat-button-filled-container-height, 40px)) / 2);
+  }
+}
+// A row of fields above a table or list.
+.toolbar {
+  margin-bottom: var(--form-gap);
+}
+
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 0 16px;
+  gap: var(--form-gap) 16px;
+  // A field whose hint wraps makes its row taller; its neighbour must keep its own height, not stretch.
+  align-items: start;
 }
 
 .full {
@@ -158,6 +200,12 @@ h1.page-title {
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
   margin-bottom: 16px;
+}
+
+// Icons beside wrapping text keep their size: as flex items they would otherwise shrink and clip.
+.form-error mat-icon,
+.form-ok mat-icon {
+  flex: none;
 }
 
 .form-ok {
@@ -217,7 +265,7 @@ a.danger {
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--form-gap);
   .primary-action {
     height: 48px;
     margin-top: 8px;

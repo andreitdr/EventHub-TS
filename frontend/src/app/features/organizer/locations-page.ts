@@ -44,7 +44,7 @@ import { LocationDialog } from './location-dialog';
             @if (editingId() === l.id) {
               <tr>
                 <td colspan="4">
-                  <form [formGroup]="form" (ngSubmit)="save(l)" class="row" novalidate>
+                  <form [formGroup]="form" (ngSubmit)="save(l)" class="field-row" novalidate>
                     <mat-form-field><mat-label>Name</mat-label><input matInput formControlName="name" required /><mat-error><app-field-errors [control]="form.controls.name" label="Name" /></mat-error></mat-form-field>
                     <mat-form-field><mat-label>Address</mat-label><input matInput formControlName="address" /><mat-error><app-field-errors [control]="form.controls.address" label="Address" /></mat-error></mat-form-field>
                     <mat-form-field><mat-label>Max people</mat-label><input matInput type="number" formControlName="maxCapacity" /><mat-error><app-field-errors [control]="form.controls.maxCapacity" label="Maximum" /></mat-error></mat-form-field>

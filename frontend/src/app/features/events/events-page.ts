@@ -41,7 +41,7 @@ const TITLES: Record<string, { title: string; text: string }> = {
   ],
   templateUrl: './events-page.html',
   styles: `
-    .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: var(--form-gap); }
     .filters .search { flex: 1 1 260px; }
     .filters mat-form-field { min-width: 160px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }

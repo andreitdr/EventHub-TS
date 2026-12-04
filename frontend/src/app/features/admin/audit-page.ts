@@ -21,7 +21,7 @@ import { AdminNav } from './admin-nav';
   template: `
     <header class="page-head"><div class="grow"><h1 class="page-title">Administration</h1><p class="muted">Who did what, and when. Entries can't be edited.</p></div></header>
     <app-admin-nav>
-      <div class="row" style="margin-bottom: 8px">
+      <div class="field-row toolbar">
         <mat-form-field subscriptSizing="dynamic" style="flex: 1; min-width: 220px">
           <mat-label>Search</mat-label>
           <mat-icon matPrefix>search</mat-icon>

@@ -18,7 +18,7 @@
 }
 
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <section class="card section">
+  <section class="card section form-stack">
     <h2>About</h2>
     <mat-form-field class="full">
       <mat-label>Title</mat-label>
@@ -55,7 +55,7 @@
     @if (tagError()) { <p class="small" style="color: var(--mat-sys-error)" role="alert">{{ tagError() }}</p> }
   </section>
 
-  <section class="card section">
+  <section class="card section form-stack">
     <h2>When and where</h2>
     <div class="grid-2">
       <mat-form-field>
@@ -69,7 +69,7 @@
         <mat-error><app-field-errors [control]="form.controls.endsAt" label="End" /></mat-error>
       </mat-form-field>
     </div>
-    <div class="location-row">
+    <div class="field-row location-row">
       <mat-form-field>
         <mat-label>Location</mat-label>
         <mat-select formControlName="locationId" required>
@@ -95,7 +95,7 @@
     </mat-form-field>
   </section>
 
-  <section class="card section">
+  <section class="card section form-stack">
     <h2>Cover image</h2>
     @if (coverPreview()) {
       <img class="cover-preview" [src]="coverPreview()" alt="Cover image preview" />
@@ -119,10 +119,10 @@
 </form>
 
 @if (editing() && existing()?.viewer?.isOwner) {
-  <section class="card section" style="margin-top: 32px; max-width: 820px">
+  <section class="card section form-stack" style="margin-top: 32px; max-width: 820px">
     <h2>Hand this event over</h2>
     <p class="muted small">Another organizer or admin becomes its owner. Use this before you leave or when someone else takes over.</p>
-    <div class="row">
+    <div class="field-row">
       <mat-form-field style="flex: 1; min-width: 240px" subscriptSizing="dynamic">
         <mat-label>New organizer</mat-label>
         <input matInput [ngModel]="transferQuery()" (ngModelChange)="searchOrganizers($event)" [matAutocomplete]="auto" (focus)="searchOrganizers(transferQuery())" />

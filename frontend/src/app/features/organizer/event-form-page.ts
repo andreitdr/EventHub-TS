@@ -49,13 +49,10 @@ const COVER_MAX = 5 * 1024 * 1024;
   styles: `
     form { max-width: 820px; }
     .section { margin-bottom: 24px; }
-    .section h2 { font: var(--mat-sys-title-medium); margin: 0 0 12px; }
-    .conflict { margin-top: -8px; }
-    .cover-preview { width: 100%; max-width: 480px; aspect-ratio: 16 / 7; object-fit: cover; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-surface-container-high); display: block; margin-bottom: 12px; }
+    .section h2 { font: var(--mat-sys-title-medium); margin: 0; }
+    .cover-preview { width: 100%; max-width: 480px; aspect-ratio: 16 / 7; object-fit: cover; border-radius: var(--mat-sys-corner-large); background: var(--mat-sys-surface-container-high); display: block; }
     .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
-    .location-row { display: flex; gap: 8px; align-items: flex-start; }
-    .location-row mat-form-field { flex: 1; }
-    .location-row button { margin-top: 8px; }
+    .location-row mat-form-field { flex: 1 1 240px; }
   `,
 })
 export class EventFormPage {

@@ -34,14 +34,14 @@ interface TotpSetup {
   templateUrl: './account-page.html',
   styles: `
     .sections { display: grid; gap: 16px; max-width: 860px; }
-    section h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: var(--mat-sys-title-large); }
+    section h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--mat-sys-title-large); }
     section h2 mat-icon { color: var(--mat-sys-primary); }
-    .qr { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+    .qr { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
     .qr img { width: 180px; height: 180px; background: #fff; border-radius: 12px; padding: 8px; }
-    .codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 12px 0; padding: 16px; border-radius: var(--mat-sys-corner-medium); background: var(--mat-sys-surface-container-high); font-family: ui-monospace, monospace; }
+    .codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; padding: 16px; border-radius: var(--mat-sys-corner-medium); background: var(--mat-sys-surface-container-high); font-family: ui-monospace, monospace; }
     .secret { font-family: ui-monospace, monospace; word-break: break-all; }
     .danger-zone { border-color: var(--mat-sys-error); }
-    ul.plain { list-style: none; padding: 0; margin: 8px 0; }
+    ul.plain { list-style: none; padding: 0; margin: 0; }
     ul.plain li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     ul.plain li .grow { flex: 1; }
     .feed { font-family: ui-monospace, monospace; word-break: break-all; padding: 8px 12px; background: var(--mat-sys-surface-container-high); border-radius: 8px; }

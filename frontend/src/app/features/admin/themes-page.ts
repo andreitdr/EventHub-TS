@@ -60,13 +60,14 @@ function contrast(a: string, b: string) {
     .list button.selected { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     .swatches { display: flex; gap: 3px; margin-left: auto; }
     .swatches span { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--mat-sys-outline-variant); }
-    .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 16px; margin: 8px 0 16px; }
+    .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 16px; }
     .color { display: flex; align-items: center; gap: 8px; }
     .color input[type=color] { width: 40px; height: 32px; padding: 0; border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px; background: none; cursor: pointer; }
     .color input[type=text] { width: 84px; font: var(--mat-sys-body-small); font-family: ui-monospace, monospace; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: inherit; }
     .color label { font: var(--mat-sys-body-small); flex: 1; }
-    .warnings { margin: 0 0 16px; padding-left: 20px; color: var(--mat-sys-error); }
-    .preview-note { display: flex; gap: 8px; align-items: center; }
+    .warnings { margin: 0; padding-left: 20px; color: var(--mat-sys-error); }
+    .preview-note { display: flex; gap: 8px; align-items: center; margin: 0; }
+    .editor h3 { margin: 0; font: var(--mat-sys-title-medium); }
   `,
 })
 export class ThemesPage implements OnDestroy {

@@ -36,7 +36,7 @@ const STATUS_LABELS: Record<string, string> = { ACTIVE: 'Active', PENDING_APPROV
       </div>
     </header>
     <app-admin-nav>
-      <div class="row" style="margin-bottom: 8px">
+      <div class="field-row toolbar">
         <mat-form-field subscriptSizing="dynamic" style="flex: 1; min-width: 220px">
           <mat-label>Search username</mat-label>
           <mat-icon matPrefix>search</mat-icon>
@@ -222,11 +222,11 @@ export class UsersPage {
   imports: [MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, FormsModule],
   template: `
     <h2 mat-dialog-title>Reset password for {{ user.username }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content class="form-stack">
       @if (!password()) {
         <p>A temporary password will be generated. {{ user.username }} will be signed out everywhere and must choose a new password at the next sign-in.</p>
         <mat-checkbox [(ngModel)]="resetMfa">Also remove their authenticator app and passkeys (lost phone or security key)</mat-checkbox>
-        @if (error()) { <div class="form-error" role="alert" style="margin-top: 12px"><mat-icon>error</mat-icon><div>{{ error() }}</div></div> }
+        @if (error()) { <div class="form-error" role="alert"><mat-icon>error</mat-icon><div>{{ error() }}</div></div> }
       } @else {
         <p>Give this temporary password to {{ user.username }} in person or over a secure channel. It will not be shown again.</p>
         <div class="card row" style="justify-content: space-between">
@@ -280,7 +280,7 @@ export class ResetPasswordDialog {
   imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatSelectModule],
   template: `
     <h2 mat-dialog-title>Hand over {{ data.user.username }}'s events</h2>
-    <mat-dialog-content>
+    <mat-dialog-content class="form-stack">
       <p>All {{ data.user.ownedEventCount }} event(s) move to the person you choose. They get a notification.</p>
       <mat-form-field class="full">
         <mat-label>New organizer</mat-label>
